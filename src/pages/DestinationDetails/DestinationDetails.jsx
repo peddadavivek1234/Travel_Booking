@@ -1,43 +1,61 @@
-import { useParams, Link, useNavigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import {
-  FaStar,
-  FaMapMarkerAlt,
-  FaClock,
-  FaCalendarAlt,
-  FaPlane,
   FaArrowLeft,
+  FaArrowRight,
   FaCheckCircle,
   FaHeart,
-  FaShareAlt
+  FaMapMarkerAlt,
+  FaStar,
+  FaUmbrellaBeach,
+  FaCalendarAlt,
+  FaUsers,
+  FaGlobe,
 } from "react-icons/fa";
-import "./DestinationDetails.css";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import destinations from "../../data/destinations";
+import "./DestinationDetails.css";
 
 const DestinationDetails = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
 
   const destination = destinations.find(
-    (item) => item.id === Number(id)
+    (item) => String(item.id) === String(id)
   );
 
-  const [isFavorite, setIsFavorite] = React.useState(() => {
-    const favorites = JSON.parse(
-      localStorage.getItem("travelEaseFavorites") || "[]"
-    );
-    return favorites.includes(Number(id));
-  });
+  const [isFavorite, setIsFavorite] = useState(false);
 
-  const toggleFavorite = () => {
-    const favorites = JSON.parse(
+  useEffect(() => {
+    if (!destination) return;
+
+    const savedFavorites = JSON.parse(
       localStorage.getItem("travelEaseFavorites") || "[]"
     );
 
-    const updatedFavorites = favorites.includes(destination.id)
-      ? favorites.filter((item) => item !== destination.id)
-      : [...favorites, destination.id];
+    setIsFavorite(
+      savedFavorites.some(
+        (item) => String(item) === String(destination.id)
+      )
+    );
+  }, [destination]);
+
+  const handleFavorite = () => {
+    if (!destination) return;
+
+    const savedFavorites = JSON.parse(
+      localStorage.getItem("travelEaseFavorites") || "[]"
+    );
+
+    let updatedFavorites;
+
+    if (isFavorite) {
+      updatedFavorites = savedFavorites.filter(
+        (item) => String(item) !== String(destination.id)
+      );
+    } else {
+      updatedFavorites = [...savedFavorites, destination.id];
+    }
 
     localStorage.setItem(
       "travelEaseFavorites",
@@ -47,205 +65,275 @@ const DestinationDetails = () => {
     setIsFavorite(!isFavorite);
   };
 
+  const formatPrice = (price) =>
+    new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    }).format(price || 0);
+
   if (!destination) {
     return (
       <>
         <Navbar />
         <div className="destination-not-found">
+          <div className="not-found-icon">
+            <FaGlobe />
+          </div>
           <h2>Destination Not Found</h2>
-          <p>The destination you're looking for doesn't exist.</p>
-          <Link to="/destinations">Explore Destinations</Link>
+          <p>
+            Sorry, we couldn't find the destination you are looking for.
+          </p>
+          <Link to="/destinations" className="back-destinations-btn">
+            <FaArrowLeft />
+            Explore Destinations
+          </Link>
         </div>
         <Footer />
       </>
     );
   }
 
-  const handleBooking = () => {
-    navigate(`/booking?destination=${destination.id}`);
-  };
-
-  const attractions = destination.attractions || [];
+  const attractions = Array.isArray(destination.attractions)
+    ? destination.attractions
+    : [];
 
   return (
-    <>
+    <div className="destination-details-page">
       <Navbar />
 
-      <main className="destination-details-page">
-        <div className="details-breadcrumb">
-          <Link to="/">Home</Link>
-          <span>/</span>
-          <Link to="/destinations">Destinations</Link>
-          <span>/</span>
-          <span>{destination.name}</span>
+      <section className="destination-details-hero">
+        <img
+          src={destination.image}
+          alt={destination.name}
+          className="destination-details-hero-image"
+        />
+
+        <div className="destination-details-overlay"></div>
+
+        <div className="destination-details-hero-content">
+          <Link to="/destinations" className="destination-back-link">
+            <FaArrowLeft />
+            Back to Destinations
+          </Link>
+
+          <span className="destination-category-badge">
+            <FaUmbrellaBeach />
+            {destination.category || "Popular Destination"}
+          </span>
+
+          <h1>{destination.name}</h1>
+
+          <p className="destination-hero-location">
+            <FaMapMarkerAlt />
+            {destination.country}
+          </p>
+
+          <div className="destination-hero-rating">
+            <FaStar />
+            <strong>{destination.rating || "4.8"}</strong>
+            <span>
+              ({destination.reviews || "100+"} reviews)
+            </span>
+          </div>
         </div>
 
-        <section className="details-heading">
-          <div>
-            <span className="details-category">{destination.category}</span>
-            <h1>{destination.name}</h1>
-            <p>
-              <FaMapMarkerAlt />
-              {destination.country}
-            </p>
+        <button
+          type="button"
+          className={`destination-favorite-btn ${
+            isFavorite ? "active" : ""
+          }`}
+          onClick={handleFavorite}
+          aria-label={
+            isFavorite ? "Remove from favourites" : "Add to favourites"
+          }
+        >
+          <FaHeart />
+        </button>
+      </section>
+
+      <main className="destination-details-container">
+        <div className="destination-details-main">
+          <div className="destination-details-heading">
+            <div>
+              <span className="destination-section-label">
+                EXPLORE DESTINATION
+              </span>
+              <h2>Discover {destination.name}</h2>
+              <p>
+                <FaMapMarkerAlt />
+                {destination.country}
+              </p>
+            </div>
+
+            <div className="destination-price-box">
+              <span>Starting from</span>
+              <h3>{formatPrice(destination.price)}</h3>
+              <small>Per person</small>
+            </div>
           </div>
 
-          <div className="details-actions">
+          <section className="destination-about-section">
+            <h3>About This Destination</h3>
+            <p>
+              {destination.description ||
+                `Discover the beauty of ${destination.name}, ${destination.country}. Explore amazing places, experience local culture, enjoy memorable activities, and create unforgettable travel memories with TravelEase.`}
+            </p>
+          </section>
+
+          <section className="destination-highlights-section">
+            <h3>Destination Highlights</h3>
+
+            <div className="destination-highlights-grid">
+              <div className="destination-highlight-card">
+                <div className="highlight-icon">
+                  <FaMapMarkerAlt />
+                </div>
+                <div>
+                  <h4>Location</h4>
+                  <p>{destination.country}</p>
+                </div>
+              </div>
+
+              <div className="destination-highlight-card">
+                <div className="highlight-icon">
+                  <FaStar />
+                </div>
+                <div>
+                  <h4>Guest Rating</h4>
+                  <p>{destination.rating || "4.8"} / 5</p>
+                </div>
+              </div>
+
+              <div className="destination-highlight-card">
+                <div className="highlight-icon">
+                  <FaGlobe />
+                </div>
+                <div>
+                  <h4>Travel Category</h4>
+                  <p>{destination.category || "Popular"}</p>
+                </div>
+              </div>
+
+              <div className="destination-highlight-card">
+                <div className="highlight-icon">
+                  <FaUsers />
+                </div>
+                <div>
+                  <h4>Traveler Reviews</h4>
+                  <p>{destination.reviews || "100+"} Reviews</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="destination-attractions-section">
+            <h3>Popular Attractions</h3>
+
+            {attractions.length > 0 ? (
+              <div className="destination-attractions-grid">
+                {attractions.map((attraction, index) => (
+                  <div
+                    className="destination-attraction-item"
+                    key={`${attraction}-${index}`}
+                  >
+                    <FaCheckCircle />
+                    <span>{attraction}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p>
+                Explore the local attractions and discover exciting places
+                during your visit.
+              </p>
+            )}
+          </section>
+
+          <section className="destination-travel-section">
+            <div className="destination-travel-icon">
+              <FaCalendarAlt />
+            </div>
+            <div>
+              <h3>Plan Your Next Adventure</h3>
+              <p>
+                Find comfortable hotels and make your trip memorable with
+                TravelEase.
+              </p>
+            </div>
+          </section>
+        </div>
+
+        <aside className="destination-booking-sidebar">
+          <div className="destination-booking-card">
+            <span className="destination-booking-label">
+              YOUR NEXT ADVENTURE
+            </span>
+
+            <h3>Ready to Explore?</h3>
+
+            <p>
+              Discover the best hotels and accommodation options for your
+              trip to {destination.name}.
+            </p>
+
+            <div className="destination-booking-price">
+              <span>Starting from</span>
+              <strong>{formatPrice(destination.price)}</strong>
+              <small>Per person</small>
+            </div>
+
+            <Link to="/hotels" className="destination-hotels-btn">
+              Explore Hotels
+              <FaArrowRight />
+            </Link>
+
             <button
-              className={isFavorite ? "favorite active" : "favorite"}
-              onClick={toggleFavorite}
-              aria-label="Toggle favorite"
+              type="button"
+              className={`destination-save-btn ${
+                isFavorite ? "saved" : ""
+              }`}
+              onClick={handleFavorite}
             >
               <FaHeart />
+              {isFavorite ? "Saved to Favourites" : "Save to Favourites"}
             </button>
-            <button
-              className="share-button"
-              onClick={() =>
-                navigator.clipboard?.writeText(window.location.href)
-              }
-              aria-label="Copy destination link"
-            >
-              <FaShareAlt />
-            </button>
-          </div>
-        </section>
 
-        <section className="destination-gallery">
-          <div className="gallery-main">
-            <img src={destination.image} alt={destination.name} />
-          </div>
-          <div className="gallery-side">
-            <img src={destination.image} alt={`${destination.name} view`} />
-            <div className="gallery-overlay">
-              <span>Explore {destination.name}</span>
+            <div className="destination-booking-benefits">
+              <div>
+                <FaCheckCircle />
+                <span>Easy hotel booking</span>
+              </div>
+              <div>
+                <FaCheckCircle />
+                <span>Multiple accommodation options</span>
+              </div>
+              <div>
+                <FaCheckCircle />
+                <span>Simple booking experience</span>
+              </div>
             </div>
           </div>
-        </section>
-
-        <div className="details-content">
-          <div className="details-main-content">
-            <section className="details-overview">
-              <div className="section-title">
-                <span>Discover</span>
-                <h2>About {destination.name}</h2>
-              </div>
-              <p>
-                {destination.description}
-              </p>
-              <p>
-                Discover the beauty of {destination.name}, explore its
-                memorable attractions, experience local culture, and enjoy
-                an unforgettable holiday. Plan your trip and make wonderful
-                travel memories.
-              </p>
-            </section>
-
-            <section className="details-highlights">
-              <div className="section-title">
-                <span>Top experiences</span>
-                <h2>Popular Attractions</h2>
-              </div>
-
-              <div className="attractions-grid">
-                {attractions.length > 0 ? (
-                  attractions.map((attraction, index) => (
-                    <div className="attraction-item" key={index}>
-                      <FaCheckCircle />
-                      <span>{attraction}</span>
-                    </div>
-                  ))
-                ) : (
-                  <p>Attraction information will be updated soon.</p>
-                )}
-              </div>
-            </section>
-
-            <section className="details-travel-info">
-              <div className="section-title">
-                <span>Plan your journey</span>
-                <h2>Travel Information</h2>
-              </div>
-
-              <div className="travel-info-grid">
-                <div className="travel-info-card">
-                  <FaCalendarAlt />
-                  <div>
-                    <h4>Best Time to Visit</h4>
-                    <p>October – March</p>
-                  </div>
-                </div>
-
-                <div className="travel-info-card">
-                  <FaClock />
-                  <div>
-                    <h4>Recommended Stay</h4>
-                    <p>4 – 6 Days</p>
-                  </div>
-                </div>
-
-                <div className="travel-info-card">
-                  <FaPlane />
-                  <div>
-                    <h4>Travel Type</h4>
-                    <p>Holiday / Vacation</p>
-                  </div>
-                </div>
-              </div>
-            </section>
-          </div>
-
-          <aside className="booking-sidebar">
-            <div className="booking-card">
-              <span className="booking-label">Starting from</span>
-              <h2>₹{destination.price.toLocaleString("en-IN")}</h2>
-              <span className="per-person">per person</span>
-
-              <div className="booking-rating">
-                <FaStar />
-                <strong>{destination.rating}</strong>
-                <span>({destination.reviews} reviews)</span>
-              </div>
-
-              <div className="booking-divider"></div>
-
-              <div className="booking-benefit">
-                <FaCheckCircle />
-                <span>Handpicked travel experiences</span>
-              </div>
-              <div className="booking-benefit">
-                <FaCheckCircle />
-                <span>Flexible travel planning</span>
-              </div>
-              <div className="booking-benefit">
-                <FaCheckCircle />
-                <span>Easy booking process</span>
-              </div>
-
-              <button className="book-now-button" onClick={handleBooking}>
-                Book This Trip
-              </button>
-
-              <Link to="/destinations" className="back-destinations">
-                <FaArrowLeft />
-                Explore Other Destinations
-              </Link>
-            </div>
-          </aside>
-        </div>
-
-        <section className="similar-destinations">
-          <div className="section-title">
-            <span>Keep exploring</span>
-            <h2>Find Your Next Adventure</h2>
-          </div>
-          <Link to="/destinations" className="explore-more-button">
-            Explore All Destinations
-          </Link>
-        </section>
+        </aside>
       </main>
 
+      <section className="destination-bottom-cta">
+        <div>
+          <h2>Your Journey Starts Here</h2>
+          <p>
+            Explore more amazing destinations and find your next holiday
+            experience.
+          </p>
+        </div>
+
+        <Link to="/destinations">
+          Browse All Destinations
+          <FaArrowRight />
+        </Link>
+      </section>
+
       <Footer />
-    </>
+    </div>
   );
 };
 
